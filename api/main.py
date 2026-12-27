@@ -98,3 +98,33 @@ def ready():
 from . import auth
 
 app.include_router(auth.router)
+
+from . import uploads
+
+app.include_router(uploads.router)
+
+
+class RequestLimit:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in ("POST", "PUT", "PATCH"):
+            headers = dict(scope["headers"])
+            maximum = (
+                11 * 1024**2
+                if headers.get(b"content-type", b"").startswith(b"multipart/form-data")
+                else 65536
+            )
+            size = headers.get(b"content-length", b"")
+            if not size.isdigit() or len(size) > 12 or int(size) > maximum:
+                return await JSONResponse(
+                    {
+                        "detail": "Content length required and must fit the request limit."
+                    },
+                    status_code=413 if size else 411,
+                )(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+app.add_middleware(RequestLimit)
