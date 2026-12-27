@@ -1,13 +1,15 @@
-from uuid import UUID
 import re
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from .auth import writer, throttle
-from .models import Conversation, Message, Case, Link, Invoice
-from .review import flags, fields_for, latest
-from .extraction import redact
+
 from . import ai
+from .auth import throttle, writer
+from .extraction import redact
+from .models import Case, Conversation, Invoice, Link, Message
+from .review import fields_for, flags, latest
 
 router = APIRouter(prefix="/api/v1")
 
@@ -74,9 +76,7 @@ def send(body: Ask, c=Depends(writer)):
             c.obj(Case, cid)
             ids = list(
                 c.db.scalars(
-                    select(Link.invoice_id)
-                    .where(Link.case_id == cid)
-                    .order_by(Link.created_at)
+                    select(Link.invoice_id).where(Link.case_id == cid).order_by(Link.created_at)
                 )
             )
         if not ids:
@@ -120,14 +120,10 @@ def send(body: Ask, c=Depends(writer)):
                 0,
                 dict(
                     source="Both invoice revisions",
-                    text="Comparison covers the recorded fields. "
-                    + " · ".join(differences)
-                    + ".",
+                    text="Comparison covers the recorded fields. " + " · ".join(differences) + ".",
                 ),
             )
-    if re.search(
-        r"\b(verified|verify|legit|real|safe|fraud|genuine|owner|ownership)\b", q
-    ):
+    if re.search(r"\b(verified|verify|legit|real|safe|fraud|genuine|owner|ownership)\b", q):
         answer = "I cannot verify a vendor, determine fraud or confirm account ownership. Check with a known contact outside this invoice."
         selected = []
         status = "insufficient_evidence"

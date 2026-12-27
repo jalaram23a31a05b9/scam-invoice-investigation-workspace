@@ -1,19 +1,21 @@
-from uuid import UUID, uuid4
 import hashlib
+from uuid import UUID, uuid4
+
 from fastapi import (
     APIRouter,
     Depends,
-    UploadFile,
     Header,
     HTTPException,
-    Response,
     Query,
+    Response,
+    UploadFile,
 )
 from sqlalchemy.exc import IntegrityError
-from .auth import writer, throttle
-from .models import Invoice, File, Job
-from .extraction import validate, parse
-from .storage import store, fetch, remove
+
+from .auth import throttle, writer
+from .extraction import parse, validate
+from .models import File, Invoice, Job
+from .storage import fetch, remove, store
 
 router = APIRouter(prefix="/api/v1")
 
@@ -29,14 +31,10 @@ def upload(
     key = key or str(uuid4())
 
     def existing():
-        i = c.db.scalar(
-            c.query(Invoice).where(Invoice.actor == c.uid, Invoice.request_key == key)
-        )
+        i = c.db.scalar(c.query(Invoice).where(Invoice.actor == c.uid, Invoice.request_key == key))
         if i:
             if c.obj(File, i.file_id).digest != hashlib.sha256(data).hexdigest():
-                raise HTTPException(
-                    409, "Upload key already used for another document."
-                )
+                raise HTTPException(409, "Upload key already used for another document.")
             return {"id": i.id, "status": i.status}
 
     prior = existing()

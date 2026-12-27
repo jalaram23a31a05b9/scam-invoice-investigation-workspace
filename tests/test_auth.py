@@ -8,10 +8,7 @@ def test_sessions(client, new_user):
     assert client.post("/api/v1/auth/login", json=body).status_code == 200
     for _ in range(5):
         assert (
-            client.post(
-                "/api/v1/auth/login", json=body | {"password": "a" * 14}
-            ).status_code
-            == 401
+            client.post("/api/v1/auth/login", json=body | {"password": "a" * 14}).status_code == 401
         )
     assert client.post("/api/v1/auth/login", json=body).status_code == 429
 

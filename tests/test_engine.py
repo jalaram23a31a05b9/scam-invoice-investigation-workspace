@@ -1,15 +1,15 @@
 from decimal import Decimal
-from api import ai
-from api.risk import evaluate
-from api.worker import once
-from api.models import Invoice
-from api.db import Session, scope
-from test_extraction import pdf
 from uuid import UUID
 
-BASE = dict(
-    vendor="Sample", currency="INR", number="ABC", total="100", date="2026-04-02"
-)
+from test_extraction import pdf
+
+from api import ai
+from api.db import Session, scope
+from api.models import Invoice
+from api.risk import evaluate
+from api.worker import once
+
+BASE = dict(vendor="Sample", currency="INR", number="ABC", total="100", date="2026-04-02")
 
 
 def test_score():
@@ -18,16 +18,12 @@ def test_score():
         BASE | dict(urgent=True, account_match="b"), dict(account_match="a"), "earlier"
     )[:2] == (80, "Critical")
     assert (
-        evaluate(
-            BASE | dict(email="a@x", vendor_id="1"), dict(email="a@y", vendor_id="2")
-        )[0]
-        == 20
+        evaluate(BASE | dict(email="a@x", vendor_id="1"), dict(email="a@y", vendor_id="2"))[0] == 20
     )
     assert evaluate(BASE | dict(tax="9.99", subtotal="90.00"))[0] == 0
     assert (
         evaluate(
-            BASE
-            | dict(due="2025-04-01", unusual=True, urgent=True, link_mismatch=True),
+            BASE | dict(due="2025-04-01", unusual=True, urgent=True, link_mismatch=True),
             history=[Decimal("20")] * 5,
         )[0]
         == 65

@@ -1,9 +1,10 @@
 """Generate fictitious test invoices. Writes only to an ignored directory."""
 
-from pathlib import Path
-from reportlab.pdfgen.canvas import Canvas
-from reportlab.lib.colors import HexColor
 from decimal import Decimal
+from pathlib import Path
+
+from reportlab.lib.colors import HexColor
+from reportlab.pdfgen.canvas import Canvas
 
 
 def generate(folder=Path("tmp/synthetic")):

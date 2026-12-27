@@ -1,20 +1,24 @@
-from uuid import UUID
-from datetime import timedelta
+import hashlib
+import hmac
+import os
 from dataclasses import dataclass
-import os, hashlib, hmac
+from datetime import timedelta
 from typing import Annotated, Literal
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, Field, EmailStr
-from sqlalchemy import select, case, delete
-from sqlalchemy.orm import Session as DB
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError
+from uuid import UUID
+
+import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-import jwt
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import case, delete, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session as DB
+
 from .db import Session, database, scope
-from .models import Login, Member, User, Workspace, now, Limit, Audit
+from .models import Audit, Limit, Login, Member, User, Workspace, now
 
 router = APIRouter(prefix="/api/v1")
 secret = os.environ["SECRET_KEY"]
@@ -60,9 +64,7 @@ class Context:
         return self.membership.role
 
     def record(self, action, target=None):
-        self.db.add(
-            Audit(workspace_id=self.wid, actor=self.uid, action=action, target=target)
-        )
+        self.db.add(Audit(workspace_id=self.wid, actor=self.uid, action=action, target=target))
 
     def obj(self, model, key, lock=False):
         stmt = select(model).where(model.id == key, model.workspace_id == self.wid)
@@ -78,9 +80,7 @@ class Context:
 def throttle(bucket, key, maximum, seconds):
     start = now()
     until = start + timedelta(seconds=seconds)
-    keyed = hmac.new(
-        secret.encode(), f"{bucket}:{key}".encode(), hashlib.sha256
-    ).hexdigest()
+    keyed = hmac.new(secret.encode(), f"{bucket}:{key}".encode(), hashlib.sha256).hexdigest()
     with Session.begin() as db:
         expired = Limit.until <= start
         query = (
@@ -180,14 +180,10 @@ def login(body: Credentials, request: Request, db=Depends(database)):
     db.execute(
         delete(Limit).where(
             Limit.key
-            == hmac.new(
-                secret.encode(), f"account:{email}".encode(), hashlib.sha256
-            ).hexdigest()
+            == hmac.new(secret.encode(), f"account:{email}".encode(), hashlib.sha256).hexdigest()
         )
     )
-    member = db.scalar(
-        select(Member).where(Member.user_id == u.id).order_by(Member.created_at)
-    )
+    member = db.scalar(select(Member).where(Member.user_id == u.id).order_by(Member.created_at))
     return issue(db, u, member)
 
 
@@ -211,12 +207,7 @@ def current(
     except (ValueError, TypeError, jwt.InvalidTokenError):
         raise HTTPException(401, denied)
     session = db.get(Login, sid)
-    if (
-        not session
-        or session.user_id != uid
-        or session.revoked
-        or session.expires <= now()
-    ):
+    if not session or session.user_id != uid or session.revoked or session.expires <= now():
         raise HTTPException(401, denied)
     stmt = select(Member).where(Member.user_id == uid).order_by(Member.created_at)
     if wid:
@@ -272,9 +263,7 @@ def add_member(body: Invite, c=Depends(owner)):
     u = c.db.scalar(select(User).where(User.email == str(body.email).lower()))
     if not u or u.id == c.uid:
         raise HTTPException(422, "Choose another registered account.")
-    m = c.db.scalar(
-        select(Member).where(Member.workspace_id == c.wid, Member.user_id == u.id)
-    )
+    m = c.db.scalar(select(Member).where(Member.workspace_id == c.wid, Member.user_id == u.id))
     if m and m.role == "owner":
         raise HTTPException(403, "Owner cannot be changed.")
     if not m:

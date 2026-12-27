@@ -2,28 +2,29 @@
 
 from datetime import datetime, timezone
 from uuid import uuid4
+
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
-    String,
-    Text,
-    DateTime,
-    Integer,
     Boolean,
-    Numeric,
+    CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
-    UniqueConstraint,
-    CheckConstraint,
     Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
     Uuid,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import (
     DeclarativeBase,
-    mapped_column as col,
-    relationship,
     declared_attr,
+    relationship,
 )
-from sqlalchemy.dialects.postgresql import JSONB
-from pgvector.sqlalchemy import Vector
+from sqlalchemy.orm import mapped_column as col
 
 
 def now():
@@ -77,9 +78,7 @@ class Limit(Base):
 
 
 def ref(field, table):
-    return ForeignKeyConstraint(
-        ["workspace_id", field], [table + ".workspace_id", table + ".id"]
-    )
+    return ForeignKeyConstraint(["workspace_id", field], [table + ".workspace_id", table + ".id"])
 
 
 class Tenant(Base):

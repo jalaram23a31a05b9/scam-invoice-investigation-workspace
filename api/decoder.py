@@ -1,7 +1,13 @@
 """Untrusted bytes are parsed in a separate process without application secrets."""
 
-import io, sys, subprocess, tempfile, json, resource
+import io
+import json
+import resource
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
+
 from PIL import Image, ImageOps
 from pypdf import PdfReader
 
@@ -28,15 +34,10 @@ def decode(data, media, mode, page):
             if doc.is_encrypted or not 1 <= len(doc.pages) <= 10:
                 raise ValueError
             root = doc.root_object
-            if any(
-                key in root
-                for key in ("/OpenAction", "/AA", "/AcroForm", "/Collection")
-            ):
+            if any(key in root for key in ("/OpenAction", "/AA", "/AcroForm", "/Collection")):
                 raise ValueError
             names = root.get("/Names", {})
-            if names and any(
-                k in names.get_object() for k in ("/EmbeddedFiles", "/JavaScript")
-            ):
+            if names and any(k in names.get_object() for k in ("/EmbeddedFiles", "/JavaScript")):
                 raise ValueError
             pages = len(doc.pages)
             for n, p in enumerate(doc.pages, 1):
@@ -108,9 +109,7 @@ def decode(data, media, mode, page):
                     .strip()
                 )
                 method = "ocr"
-            results.append(
-                dict(page=n, method=method, text=text.replace("\x00", "")[:20000])
-            )
+            results.append(dict(page=n, method=method, text=text.replace("\x00", "")[:20000]))
         return json.dumps({"pages": results, "links": links}).encode()
 
 

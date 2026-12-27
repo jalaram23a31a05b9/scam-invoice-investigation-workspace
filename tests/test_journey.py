@@ -1,8 +1,10 @@
-from test_extraction import pdf
-from api.worker import once
-from pypdf import PdfReader
-from io import BytesIO
 import os
+from io import BytesIO
+
+from pypdf import PdfReader
+from test_extraction import pdf
+
+from api.worker import once
 
 
 def test_investigate(client, new_user):
@@ -45,12 +47,8 @@ def test_investigate(client, new_user):
     ids = [a["id"], b["id"]]
     assert len(req("GET", "invoices?band=Critical")) == 1
     assert req("GET", "vendors")[0]["flagged"] == 1
-    assert (
-        req("GET", "vendors/" + b["vendor_id"])["reference"]["account_suffix"] == "7799"
-    )
-    k = req(
-        "POST", "investigations", 201, json={"title": "Check reissue", "invoices": ids}
-    )
+    assert req("GET", "vendors/" + b["vendor_id"])["reference"]["account_suffix"] == "7799"
+    k = req("POST", "investigations", 201, json={"title": "Check reissue", "invoices": ids})
     case = "investigations/" + k["id"]
     req("GET", case, 404, headers=outsider)
     req("POST", case + "/notes", json={"body": "Confirm by phone"})

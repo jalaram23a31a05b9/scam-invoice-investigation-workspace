@@ -1,8 +1,16 @@
-import os, re, sys, subprocess, json, hmac, hashlib, unicodedata
-from decimal import Decimal, InvalidOperation
+import hashlib
+import hmac
+import json
+import os
+import re
+import subprocess
+import sys
+import unicodedata
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
+
 from fastapi import HTTPException
 
 MAX = 10 * 1024 * 1024
@@ -176,9 +184,9 @@ def extract(doc):
                         assign(k, value, page)
                 else:
                     assign(name, v, page)
-            if re.search(
-                r"urgently|immediate|urgent|today|right now", line, re.I
-            ) and re.search(r"skip|bypass|without approval|do not call", line, re.I):
+            if re.search(r"urgently|immediate|urgent|today|right now", line, re.I) and re.search(
+                r"skip|bypass|without approval|do not call", line, re.I
+            ):
                 assign("urgent", True, page)
             if re.search(r"pay|payment|send|transfer", line, re.I) and re.search(
                 r"gift cards?|bitcoin|crypto|usdt", line, re.I

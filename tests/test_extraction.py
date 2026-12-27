@@ -1,6 +1,8 @@
 import io
+
 from reportlab.pdfgen import canvas
-from api.extraction import parse, extract, date_value, redact
+
+from api.extraction import date_value, extract, parse, redact
 
 
 def pdf(*lines):
@@ -24,11 +26,7 @@ def test_extract():
         "Bank account: 1234567890",
     )
     data = extract(parse(doc, "application/pdf", "extract"))
-    assert (
-        data["total"] == "11800.00"
-        and data["tax"] == "1800"
-        and data["currency"] == "INR"
-    )
+    assert data["total"] == "11800.00" and data["tax"] == "1800" and data["currency"] == "INR"
     assert data["number"] == "A-023" and data["account_suffix"] == "7890"
     assert "1234567890" not in str(data)
     assert date_value("02/03/2026") is None

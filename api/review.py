@@ -1,11 +1,13 @@
-from uuid import UUID
 from typing import Literal
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func, or_
-from .auth import writer, current, owner
-from .models import Invoice, Revision, Vendor, Baseline, Analysis, Indicator, Job
-from .extraction import norm, date_value, account, money
+from sqlalchemy import func, or_, select
+
+from .auth import current, owner, writer
+from .extraction import account, date_value, money, norm
+from .models import Analysis, Baseline, Indicator, Invoice, Job, Revision, Vendor
 
 router = APIRouter(prefix="/api/v1")
 
@@ -27,9 +29,7 @@ def fields_for(c, i):
 
 def latest(c, i):
     return c.db.scalar(
-        c.query(Analysis).where(
-            Analysis.invoice_id == i.id, Analysis.version == i.revision
-        )
+        c.query(Analysis).where(Analysis.invoice_id == i.id, Analysis.version == i.revision)
     )
 
 
@@ -71,8 +71,7 @@ def compact():
         .outerjoin(Vendor, Vendor.id == Invoice.vendor_id)
         .outerjoin(
             Analysis,
-            (Analysis.invoice_id == Invoice.id)
-            & (Analysis.version == Invoice.revision),
+            (Analysis.invoice_id == Invoice.id) & (Analysis.version == Invoice.revision),
         )
     )
 
@@ -100,12 +99,8 @@ def invoices(
             )
         )
     if band:
-        stmt = stmt.where(
-            Analysis.band.is_(None) if band == "Unscored" else Analysis.band == band
-        )
-    return page(
-        c.db, stmt.order_by(Invoice.created_at.desc(), Invoice.id), offset, limit
-    )
+        stmt = stmt.where(Analysis.band.is_(None) if band == "Unscored" else Analysis.band == band)
+    return page(c.db, stmt.order_by(Invoice.created_at.desc(), Invoice.id), offset, limit)
 
 
 @router.get("/invoices/{iid}")
@@ -274,8 +269,7 @@ def vendors(
         .join(Invoice, Invoice.vendor_id == Vendor.id)
         .outerjoin(
             Analysis,
-            (Analysis.invoice_id == Invoice.id)
-            & (Analysis.version == Invoice.revision),
+            (Analysis.invoice_id == Invoice.id) & (Analysis.version == Invoice.revision),
         )
         .where(
             Vendor.workspace_id == c.wid,
@@ -291,9 +285,7 @@ def vendors(
 def vendor(vid: UUID, c=Depends(current)):
     v = c.obj(Vendor, vid)
     b = c.db.scalar(
-        c.query(Baseline)
-        .where(Baseline.vendor_id == vid)
-        .order_by(Baseline.created_at.desc())
+        c.query(Baseline).where(Baseline.vendor_id == vid).order_by(Baseline.created_at.desc())
     )
     return {
         "id": vid,

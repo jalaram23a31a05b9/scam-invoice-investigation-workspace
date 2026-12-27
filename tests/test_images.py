@@ -1,8 +1,10 @@
 import io
+import subprocess
+
+import pytest
 from PIL import Image
 from test_extraction import pdf
-import subprocess
-import pytest
+
 from api.extraction import extract, parse
 from api.risk import evaluate
 

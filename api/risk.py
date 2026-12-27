@@ -1,9 +1,10 @@
 """Versioned indicators. Only deterministic rules can assign points."""
 
-from pathlib import Path
-from decimal import Decimal
-from statistics import median
 import json
+from decimal import Decimal
+from pathlib import Path
+from statistics import median
+
 from .extraction import norm
 
 policy = json.loads(
@@ -63,11 +64,7 @@ def evaluate(f, baseline=None, duplicate=None, history=()):
             "The printed and embedded link hosts differ on this page.",
             "link_mismatch",
         )
-    if (
-        f.get("vendor_id")
-        and b.get("vendor_id")
-        and norm(f["vendor_id"]) != norm(b["vendor_id"])
-    ):
+    if f.get("vendor_id") and b.get("vendor_id") and norm(f["vendor_id"]) != norm(b["vendor_id"]):
         hit(
             "vendor_conflict",
             "The vendor identifier differs from the recorded one.",

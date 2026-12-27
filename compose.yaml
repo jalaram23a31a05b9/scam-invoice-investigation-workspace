@@ -1,0 +1,69 @@
+name: invoice-review
+x-api: &service
+  build: .
+  restart: unless-stopped
+  environment: &runtime
+    DATABASE_URL: postgresql+psycopg://reviewapp:${APP_PASSWORD:?Run configure.py}@db:5432/review
+    SECRET_KEY: ${SECRET_KEY:?Run configure.py}
+    DATA_KEY: ${DATA_KEY:?Run configure.py}
+    ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+    LLM_URL: ${LLM_URL:-}
+    LLM_MODEL: ${LLM_MODEL:-qwen2.5:1.5b}
+  volumes:
+    - originals:/data
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  tmpfs:
+    - /tmp:size=160m,mode=1777
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: foundation
+      POSTGRES_DB: review
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run configure.py}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U foundation -d review"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+  migrate:
+    build: .
+    command: ["python","-m","tools.initialize"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://reviewapp:${APP_PASSWORD}@db:5432/review
+      ADMIN_URL: postgresql+psycopg://foundation:${POSTGRES_PASSWORD}@db:5432/review
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *service
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+  worker:
+    <<: *service
+    command: ["python","-m","api.worker"]
+  web:
+    build: ./web
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+  ollama:
+    profiles: ["ai"]
+    image: ollama/ollama:latest
+    volumes: ["models:/root/.ollama"]
+volumes:
+  database:
+  originals:
+  models:

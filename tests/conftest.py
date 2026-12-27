@@ -1,7 +1,9 @@
 import os
 from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
+
 from api.main import app
 
 
@@ -16,9 +18,7 @@ def client():
 @pytest.fixture
 def new_user(client):
     def register():
-        body = dict(
-            name="Sample Reviewer", email=f"{uuid4()}@example.org", password=uuid4().hex
-        )
+        body = dict(name="Sample Reviewer", email=f"{uuid4()}@example.org", password=uuid4().hex)
         r = client.post("/api/v1/auth/register", json=body)
         assert r.status_code == 201, r.text
         data = r.json()

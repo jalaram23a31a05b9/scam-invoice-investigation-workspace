@@ -1,32 +1,34 @@
-from uuid import UUID
-from typing import Literal
 from io import BytesIO
+from typing import Literal
+from uuid import UUID
 from xml.sax.saxutils import escape
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
+
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func, distinct
-from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate
+from sqlalchemy import distinct, func, select
+
 from . import ai
-from .auth import current, writer, owner, throttle
+from .auth import current, owner, throttle, writer
+from .extraction import redact, validate
 from .models import (
-    Invoice,
     Analysis,
-    Link,
-    Case,
-    Note,
-    Evidence,
-    Report,
-    Notification,
     Audit,
+    Case,
+    Evidence,
+    Invoice,
+    Link,
+    Note,
+    Notification,
+    Report,
     User,
     now,
 )
-from .review import compact, page, detail
+from .review import compact, detail, page
 from .storage import store
-from .extraction import validate, redact
 
 router = APIRouter(prefix="/api/v1")
 
@@ -94,8 +96,7 @@ def cases(
         .join(Invoice, Invoice.id == Link.invoice_id)
         .outerjoin(
             Analysis,
-            (Analysis.invoice_id == Invoice.id)
-            & (Analysis.version == Invoice.revision),
+            (Analysis.invoice_id == Invoice.id) & (Analysis.version == Invoice.revision),
         )
         .where(Case.workspace_id == c.wid, Case.title.icontains(q, autoescape=True))
         .group_by(Case.id)
@@ -168,9 +169,7 @@ def case_detail(cid: UUID, c=Depends(current)):
 def transition(cid: UUID, body: Transition, c=Depends(writer)):
     k = c.obj(Case, cid, True)
     if k.version != body.version:
-        raise HTTPException(
-            412, "Another reviewer changed this case. Refresh before updating."
-        )
+        raise HTTPException(412, "Another reviewer changed this case. Refresh before updating.")
     if (
         body.status
         not in {
@@ -225,9 +224,7 @@ def make_report(k, details):
 
     add("INVOICE REVIEW   /   " + str(k["id"])[:8], "Heading2")
     add(redact(k["title"]), "Title")
-    add(
-        f"Case revision {k['version']} | {k['status'].upper()} | {now():%Y-%m-%d %H:%M} UTC"
-    )
+    add(f"Case revision {k['version']} | {k['status'].upper()} | {now():%Y-%m-%d %H:%M} UTC")
     add(
         "Review priorities reflect evidence and rules. No external identity or bank verification was performed. This report cannot authorize payment."
     )
@@ -254,11 +251,7 @@ def make_report(k, details):
                     f"{key.replace('_', ' ').title()} · {redact(str(f[key]))} (source {f.get('sources', {}).get(key, 'unknown')})"
                 )
         add("Rule assessment", "Heading3")
-        add(
-            f"{i['band']} | {i['score']} / 100"
-            if i["band"]
-            else "Unscored · " + i["status"]
-        )
+        add(f"{i['band']} | {i['score']} / 100" if i["band"] else "Unscored · " + i["status"])
         for h in i["indicators"]:
             add(f"+{h['points']} · {h['explanation']} ({', '.join(h['sources'])})")
             add("Follow-up · " + h["action"])
@@ -280,9 +273,7 @@ def make_report(k, details):
 
     def footer(canvas, doc):
         canvas.setFont("Helvetica", 9)
-        canvas.drawString(
-            70, 26, f"Private  /  Investigation report     •     {doc.page}"
-        )
+        canvas.drawString(70, 26, f"Private  /  Investigation report     •     {doc.page}")
 
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()
@@ -295,9 +286,7 @@ def export(cid: UUID, c=Depends(writer)):
     k = case_detail(cid, c)
     pdf = make_report(k, [detail(row.id, c) for row in k["invoices"]])
     f = store(c, pdf, "application/pdf")
-    c.db.add(
-        Report(workspace_id=c.wid, case_id=cid, file_id=f.id, version=k["version"])
-    )
+    c.db.add(Report(workspace_id=c.wid, case_id=cid, file_id=f.id, version=k["version"]))
     c.record("PDF report created", cid)
     c.db.commit()
     return {"file_id": f.id}
@@ -306,9 +295,7 @@ def export(cid: UUID, c=Depends(writer)):
 @router.get("/dashboard")
 def dashboard(c=Depends(current)):
     bands = {key: 0 for key in ("Low", "Medium", "High", "Critical")}
-    current_result = (Invoice.id == Analysis.invoice_id) & (
-        Invoice.revision == Analysis.version
-    )
+    current_result = (Invoice.id == Analysis.invoice_id) & (Invoice.revision == Analysis.version)
     counts = c.db.execute(
         select(Analysis.band, func.count())
         .join(Invoice, current_result)
@@ -317,9 +304,7 @@ def dashboard(c=Depends(current)):
     )
     bands.update({band: n for band, n in counts if band})
     pending = c.db.scalar(
-        select(func.count(Case.id)).where(
-            Case.status != "closed", Case.workspace_id == c.wid
-        )
+        select(func.count(Case.id)).where(Case.status != "closed", Case.workspace_id == c.wid)
     )
     high = c.db.scalar(
         select(func.count(distinct(Case.id)))
@@ -327,9 +312,7 @@ def dashboard(c=Depends(current)):
         .join(Link, Link.case_id == Case.id)
         .join(Invoice, Invoice.id == Link.invoice_id)
         .join(Analysis, current_result)
-        .where(
-            Case.status != "closed", Case.workspace_id == c.wid, Analysis.score >= 50
-        )
+        .where(Case.status != "closed", Case.workspace_id == c.wid, Analysis.score >= 50)
     )
     today = now()
     labels = [
@@ -366,9 +349,7 @@ def dashboard(c=Depends(current)):
 
 
 @router.get("/audit")
-def activity(
-    offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100), c=Depends(owner)
-):
+def activity(offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100), c=Depends(owner)):
     return page(
         c.db,
         select(Audit.id, Audit.created_at, Audit.action, Audit.target, User.name)

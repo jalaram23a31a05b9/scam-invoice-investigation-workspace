@@ -1,9 +1,16 @@
-import json, logging, os, time, uuid
-from fastapi import FastAPI, Request, HTTPException
+import json
+import logging
+import os
+import time
+import uuid
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
+
+from . import auth, cases, chat, review, uploads
 from .db import Session
 
 app = FastAPI(title="Scam & Invoice Investigation Workspace", version="1.0.0")
@@ -95,11 +102,8 @@ def ready():
     raise HTTPException(503, "Database or migration unavailable")
 
 
-from . import auth
-
 app.include_router(auth.router)
 
-from . import uploads
 
 app.include_router(uploads.router)
 
@@ -119,21 +123,16 @@ class RequestLimit:
             size = headers.get(b"content-length", b"")
             if not size.isdigit() or len(size) > 12 or int(size) > maximum:
                 return await JSONResponse(
-                    {
-                        "detail": "Content length required and must fit the request limit."
-                    },
+                    {"detail": "Content length required and must fit the request limit."},
                     status_code=413 if size else 411,
                 )(scope, receive, send)
         return await self.app(scope, receive, send)
 
 
 app.add_middleware(RequestLimit)
-from . import review
 
 app.include_router(review.router)
-from . import cases
 
 app.include_router(cases.router)
-from . import chat
 
 app.include_router(chat.router)

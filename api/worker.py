@@ -1,31 +1,35 @@
 """Bounded durable consumer. Every job commits only under the current lease."""
 
-import logging, time, json
-from uuid import uuid4
+import json
+import logging
+import time
 from datetime import timedelta
 from types import SimpleNamespace
+from uuid import uuid4
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from .models import (
-    Invoice,
-    Analysis,
-    Indicator,
-    Job,
-    Vendor,
-    File,
-    Revision,
-    Baseline,
-    Audit,
-    Notification,
-    now,
-    Member,
-)
+
+from . import ai
 from .db import Session, scope
 from .extraction import extract, norm, parse
-from .storage import fetch
+from .models import (
+    Analysis,
+    Audit,
+    Baseline,
+    File,
+    Indicator,
+    Invoice,
+    Job,
+    Member,
+    Notification,
+    Revision,
+    Vendor,
+    now,
+)
 from .risk import evaluate, policy
-from . import ai
+from .storage import fetch
 
 
 def claim():
@@ -57,9 +61,7 @@ def process(j):
         i = db.get(Invoice, j.invoice_id)
         file = db.get(File, i.file_id)
         r = db.scalar(
-            select(Revision).where(
-                Revision.invoice_id == i.id, Revision.version == j.version
-            )
+            select(Revision).where(Revision.invoice_id == i.id, Revision.version == j.version)
         )
     doc = parse(fetch(file), file.media, "extract")
     f = r.fields if r else extract(doc)
@@ -128,20 +130,13 @@ def process(j):
                 )
             rows = db.execute(
                 select(Invoice.number, Invoice.amount)
-                .where(
-                    *prior, Invoice.accepted.is_(True), Invoice.currency == inv.currency
-                )
+                .where(*prior, Invoice.accepted.is_(True), Invoice.currency == inv.currency)
                 .order_by(Invoice.created_at.desc())
                 .limit(50)
             )
             seen = set()
             for number, amt in rows:
-                if (
-                    number
-                    and number not in seen
-                    and number != inv.number
-                    and amt is not None
-                ):
+                if number and number not in seen and number != inv.number and amt is not None:
                     history.append(amt)
                     seen.add(number)
                 if len(history) == 5:
@@ -179,20 +174,13 @@ def process(j):
             if score is not None
             else {"status": "insufficient_evidence"}
         )
-        job = db.scalar(
-            select(Job).where(Job.id == j.id, Job.lease == j.lease).with_for_update()
-        )
+        job = db.scalar(select(Job).where(Job.id == j.id, Job.lease == j.lease).with_for_update())
         if not job:
             db.rollback()
             return
         db.add(a)
         db.flush()
-        db.add_all(
-            [
-                Indicator(analysis_id=a.id, workspace_id=inv.workspace_id, **h)
-                for h in hits
-            ]
-        )
+        db.add_all([Indicator(analysis_id=a.id, workspace_id=inv.workspace_id, **h) for h in hits])
         inv.status = "analyzed" if score is not None else "needs_review"
         inv.error = None
         body = "Invoice analyzed · " + band if band else "Confirm the extracted fields"
@@ -226,9 +214,7 @@ def once():
         with Session.begin() as db:
             scope(db, j.workspace_id)
             job = db.scalar(
-                select(Job)
-                .where(Job.id == j.id, Job.lease == j.lease)
-                .with_for_update()
+                select(Job).where(Job.id == j.id, Job.lease == j.lease).with_for_update()
             )
             if not job:
                 return True

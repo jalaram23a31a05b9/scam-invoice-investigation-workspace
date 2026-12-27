@@ -1,9 +1,13 @@
 """Encrypted private local storage or private S3-compatible bucket."""
 
-import os, hashlib, uuid
-from pathlib import Path
+import hashlib
+import os
+import uuid
 from functools import lru_cache
+from pathlib import Path
+
 from cryptography.fernet import Fernet
+
 from .models import File
 
 cipher = Fernet(os.environ["DATA_KEY"].encode())

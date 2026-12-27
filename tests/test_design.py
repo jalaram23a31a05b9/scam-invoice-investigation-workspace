@@ -1,8 +1,9 @@
 """Checks for proposed contracts, not tests of an invoice analysis service."""
 
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
+
 from jsonschema import Draft202012Validator, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,9 +43,7 @@ class DesignTests(unittest.TestCase):
     def test_unique_indicators_with_actions(self):
         self.assertEqual(len(RULES), len(POLICY["rules"]))
         for rule in RULES.values():
-            self.assertTrue(
-                all(rule[key].strip() for key in ("group", "condition", "action"))
-            )
+            self.assertTrue(all(rule[key].strip() for key in ("group", "condition", "action")))
             self.assertTrue(type(rule["points"]) is int and 0 < rule["points"] <= 100)
 
     def test_scenarios(self):
@@ -54,24 +53,18 @@ class DesignTests(unittest.TestCase):
         )
         for example in examples:
             with self.subTest(example["name"]):
-                self.assertEqual(
-                    proposed_outcome(example), (example["score"], example["label"])
-                )
+                self.assertEqual(proposed_outcome(example), (example["score"], example["label"]))
 
     def test_model_schema(self):
         MODEL.check_schema(MODEL.schema)
         MODEL.validate(
             {
                 "status": "supported",
-                "claims": [
-                    {"observation": "Both pages show 4826.", "source_ids": ["S1", "S2"]}
-                ],
+                "claims": [{"observation": "Both pages show 4826.", "source_ids": ["S1", "S2"]}],
                 "suggestions": ["compare_records"],
             }
         )
-        MODEL.validate(
-            {"status": "insufficient_evidence", "claims": [], "suggestions": []}
-        )
+        MODEL.validate({"status": "insufficient_evidence", "claims": [], "suggestions": []})
 
     def test_invalid_claims(self):
         for ids in ([], ["https://example.invalid"], ["S1", "S1"], ["S0"]):
@@ -79,9 +72,7 @@ class DesignTests(unittest.TestCase):
                 MODEL.validate(
                     {
                         "status": "supported",
-                        "claims": [
-                            {"observation": "Review this total.", "source_ids": ids}
-                        ],
+                        "claims": [{"observation": "Review this total.", "source_ids": ids}],
                         "suggestions": [],
                     }
                 )

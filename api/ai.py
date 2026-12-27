@@ -4,10 +4,16 @@ Model outputs choose the order and emphasis of grounded observations. Values
 presented to users always come from the corresponding server-side records.
 """
 
-import os, re, hashlib, math, json
+import hashlib
+import json
+import math
+import os
+import re
+
 import httpx
-from .models import Chunk, Invoice
+
 from .extraction import redact
+from .models import Chunk, Invoice
 
 
 def embed(text):
@@ -15,9 +21,7 @@ def embed(text):
     words = re.findall(r"\w+", text.casefold())
     vector = [0.0] * 384
     for token in words + [a + " " + b for a, b in zip(words, words[1:])]:
-        code = int.from_bytes(
-            hashlib.blake2b(token.encode(), digest_size=4).digest(), "big"
-        )
+        code = int.from_bytes(hashlib.blake2b(token.encode(), digest_size=4).digest(), "big")
         vector[code % 384] += 1 if code % 2**16 < 32768 else -1
     length = math.sqrt(sum(v * v for v in vector)) or 1
     return [v / length for v in vector]
@@ -51,9 +55,7 @@ def retrieve(c, ids, cid, question):
             .limit(3)
         )
         for row in c.db.scalars(q):
-            evidence.append(
-                {"source": row.source, "text": row.body, "invoice_id": str(iid)}
-            )
+            evidence.append({"source": row.source, "text": row.body, "invoice_id": str(iid)})
     if cid:
         for row in c.db.scalars(
             c.query(Chunk).where(Chunk.case_id == cid).order_by(distance).limit(3)
@@ -127,9 +129,7 @@ def language_model(question, facts, passages):
                     timeout=45,
                     trust_env=False,
                 )
-                value = reply.raise_for_status().json()["choices"][0]["message"][
-                    "content"
-                ]
+                value = reply.raise_for_status().json()["choices"][0]["message"]["content"]
             else:
                 reply = httpx.post(
                     local + "/api/chat",
@@ -189,8 +189,7 @@ def observations(inv, f, analysis, hits):
         return dict(source=f"{short} · {source}", text=text, invoice_id=id)
 
     result = [
-        observation(h["explanation"] + " " + h["action"], " / ".join(h["sources"]))
-        for h in hits
+        observation(h["explanation"] + " " + h["action"], " / ".join(h["sources"])) for h in hits
     ]
     if analysis.score is not None:
         result.append(
@@ -200,9 +199,7 @@ def observations(inv, f, analysis, hits):
             )
         )
     else:
-        result.append(
-            observation("The source needs human review before scoring.", "Extraction")
-        )
+        result.append(observation("The source needs human review before scoring.", "Extraction"))
     for field in ("total", "date", "due", "tax", "account_suffix"):
         if f.get(field):
             label = {
