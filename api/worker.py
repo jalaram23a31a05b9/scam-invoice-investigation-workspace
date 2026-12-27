@@ -171,6 +171,8 @@ def process(j):
                 iid=inv.id,
             )
         facts = ai.observations(inv, f, a, hits)
+        if hits:
+            facts = facts[: len(hits) + 1]
         # Only allowlisted field observations leave the application during automatic analysis.
         a.assessment = (
             ai.language_model("Summarize the main review concerns.", facts, excerpts)

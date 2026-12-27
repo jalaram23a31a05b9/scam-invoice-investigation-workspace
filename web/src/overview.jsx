@@ -138,7 +138,10 @@ function Charts({ data }) {
                 {l}
                 <b>{data.bands[l]}</b>
                 <small>
-                  {Math.round((data.bands[l] / (data.analyzed || 1)) * 100)}%
+                  {Number(
+                    ((data.bands[l] / (data.analyzed || 1)) * 100).toFixed(1),
+                  )}
+                  %
                 </small>
               </div>
             ))}

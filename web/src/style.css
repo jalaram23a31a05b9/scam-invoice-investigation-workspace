@@ -433,7 +433,7 @@ small {
   height: 58px;
 }
 .tinyCard {
-  top: 17%;
+  top: -5%;
   right: 54%;
   padding: 10px 14px;
   gap: 9px;
@@ -1485,5 +1485,17 @@ dialog form {
   }
   .auth .login input {
     font-size: 16px;
+  }
+}
+
+@media (max-width: 540px) {
+  header > .grow {
+    display: none;
+  }
+  .legend small {
+    width: 42px;
+  }
+  .workspace span b {
+    white-space: normal;
   }
 }

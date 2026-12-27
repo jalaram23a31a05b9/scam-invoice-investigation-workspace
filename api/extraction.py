@@ -117,7 +117,7 @@ def extract(doc):
     expressions = {
         "vendor": r"^(?:vendor|supplier|from|seller|billed by)\s*[:\-]\s*(.{2,150})$",
         "vendor_id": r"^(?:gstin|vat id|vendor id|tax id)\s*[:#-]?\s*([a-z0-9-]{4,40})",
-        "number": r"^(?:tax )?(?:invoice|inv)\s*(?:number|no\.?|id|#)?\s*[:#-]?\s*((?!date\b)[a-z0-9][\w./-]{0,78})$",
+        "number": r"^(?:tax )?(?:invoice|inv)\b\s*(?:number|no\.?|id|#)?\s*[:#-]?\s*((?!date\b)[a-z0-9][\w./-]{0,78})$",
         "date": r"^(?:issue date|invoice date|date|issued)\s*[:\-]?\s*(.+)$",
         "due": r"^(?:due date|payment due|due)\s*[:\-]?\s*(.+)$",
         "email": r"([\w.+-]+@[\w.-]+\.\w{2,})",
@@ -147,7 +147,12 @@ def extract(doc):
 
     for p in doc["pages"]:
         page = p["page"]
+        if re.search(r"tax inclusive|inclusive of (?:gst|tax|vat)", p["text"], re.I):
+            fields["tax_inclusive"] = True
         for raw in p["text"].splitlines():
+            # Headers often pair the invoice identifier with a distant right-hand label.
+            if re.match(r"^\s*(tax )?(invoice|inv)\b", raw, re.I):
+                raw = re.split(r"(?<=[a-zA-Z0-9]) {4,}", raw.strip(), maxsplit=1)[0]
             line = " ".join(raw.split())
             for cur in re.findall(r"\b(?:INR|USD|EUR|GBP)\b|₹|£|€|\bRs\.", line, re.I):
                 assign(

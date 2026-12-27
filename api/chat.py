@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from .auth import writer, throttle
-from .models import Conversation, Message, Case, Link, Invoice, Note
+from .models import Conversation, Message, Case, Link, Invoice
 from .review import flags, fields_for, latest
 from .extraction import redact
 from . import ai
@@ -99,7 +99,6 @@ def send(body: Ask, c=Depends(writer)):
     passages = ai.retrieve(c, ids, cid, q)
     if cid:
         case = c.obj(Case, cid)
-        count = c.db.scalar(select(Note.id).where(Note.case_id == cid).limit(1))
         facts.insert(
             0,
             dict(
@@ -153,6 +152,14 @@ def send(body: Ask, c=Depends(writer)):
                 dict(source=p["source"], text="Recorded note: " + p["text"][:260])
                 for p in passages
                 if not p.get("invoice_id")
+            ]
+        elif re.search("why|risk|summar|concern|flag|suspicious", q):
+            facts = [
+                item
+                for item in facts
+                if not re.match(
+                    r"^(Total|Account ending|Due date|Issue date|Tax) is ", item["text"]
+                )
             ]
         elif not re.search(
             "risk|why|summary|summar|review|suspicious|flag|case|compare|change|concern|invoice|duplicat|differ|status",

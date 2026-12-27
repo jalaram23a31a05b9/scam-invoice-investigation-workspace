@@ -95,7 +95,7 @@ def language_model(question, facts, passages):
     payload = {
         "question": redact(question)[:500],
         "observations": {k: r["text"] for k, r in choices.items()},
-        "excerpts": [redact(p["text"])[:340] for p in passages[:6]],
+        "excerpts": [redact(p["text"])[:340] for p in passages[:6]] if local else [],
     }
     messages = [
         {"role": "system", "content": prompt},
@@ -164,6 +164,13 @@ def language_model(question, facts, passages):
         out = json.loads(value) if isinstance(value, str) else value
         jsonschema.validate(out, schema)
         selected = [choices[k] for k in dict.fromkeys(out["order"])]
+        if (
+            facts
+            and facts[0] not in selected
+            and ("review concerns" in question or "risk" in question.lower())
+        ):
+            selected.insert(0, facts[0])
+            selected = selected[:4]
         return {
             "status": "available",
             "model": model,

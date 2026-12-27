@@ -259,7 +259,18 @@ export function Invoice({ id }) {
                       <p>
                         <b>Next step</b> · {h.action}
                       </p>
-                      <small>{h.sources.join(" · ")}</small>
+                      <small>
+                        {h.code === "repeat_number" && h.sources[1] ? (
+                          <>
+                            {h.sources[0]} ·{" "}
+                            <a href={"#invoices/" + h.sources[1]}>
+                              View earlier invoice
+                            </a>
+                          </>
+                        ) : (
+                          h.sources.join(" · ")
+                        )}
+                      </small>
                     </div>
                   ))}
                   {i.score === 0 && (

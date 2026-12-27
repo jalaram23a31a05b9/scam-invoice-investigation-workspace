@@ -33,3 +33,16 @@ def test_extract():
     assert "1234567890" not in str(data)
     assert date_value("02/03/2026") is None
     assert "1234567890" not in redact("Account: 1234567890")
+
+
+def test_right_aligned_header():
+    doc = {
+        "pages": [
+            {
+                "method": "pdf",
+                "page": 1,
+                "text": "Invoice: CP-4826             SAMPLE DOCUMENT",
+            }
+        ]
+    }
+    assert extract(doc)["number"] == "CP-4826"
