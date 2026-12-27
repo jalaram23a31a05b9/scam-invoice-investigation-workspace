@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed model response for an invoice or case question",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "claims", "suggestions"],
+  "properties": {
+    "status": {"enum": ["supported", "insufficient_evidence"]},
+    "claims": {
+      "type": "array", "maxItems": 6, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["observation", "source_ids"],
+        "properties": {
+          "observation": {"type": "string", "minLength": 1, "maxLength": 320},
+          "source_ids": {
+            "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^S[1-9][0-9]{0,2}$"}
+          }
+        }
+      }
+    },
+    "suggestions": {
+      "type": "array", "maxItems": 4, "uniqueItems": true,
+      "items": {"enum": ["review_original", "compare_records", "confirm_by_known_channel", "request_details", "check_purchase_order"]}
+    }
+  },
+  "if": {"properties": {"status": {"const": "supported"}}},
+  "then": {"properties": {"claims": {"minItems": 1}}},
+  "else": {"properties": {"claims": {"maxItems": 0}, "suggestions": {"maxItems": 0}}}
+}

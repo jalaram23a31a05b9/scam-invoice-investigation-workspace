@@ -1,0 +1,22 @@
+{
+  "version": "design-1",
+  "bands": [
+    {"min": 0, "max": 24, "label": "Low"},
+    {"min": 25, "max": 49, "label": "Medium"},
+    {"min": 50, "max": 74, "label": "High"},
+    {"min": 75, "max": 100, "label": "Critical"}
+  ],
+  "rules": [
+    {"id": "account_change", "points": 35, "group": "account", "condition": "A confidently read payment account differs from the reviewer-confirmed vendor baseline.", "action": "Confirm the change using a previously recorded contact."},
+    {"id": "repeat_number", "points": 30, "group": "duplicate", "condition": "Another invoice in this workspace has the same confirmed vendor and normalized invoice number.", "action": "Compare both records and any prior payment reference."},
+    {"id": "unusual_method", "points": 20, "group": "payment_request", "condition": "Payment instructions ask for gift cards or cryptocurrency outside the recorded terms.", "action": "Check the agreed payment method against the purchase order."},
+    {"id": "urgent_override", "points": 15, "group": "payment_request", "condition": "Payment instructions pair urgency with a request to bypass approval.", "action": "Use the usual approval process and confirm the request independently."},
+    {"id": "total_mismatch", "points": 20, "group": "arithmetic", "condition": "All components are legible and the reconstructed total differs by more than one currency minor unit.", "action": "Check tax, discounts, shipping and rounding against the original."},
+    {"id": "amount_outlier", "points": 15, "group": "amount", "condition": "Total exceeds three times the positive median of the last five accepted, nonduplicate, same-vendor invoices in the same currency.", "action": "Compare quantity and unit cost with the order."},
+    {"id": "contact_domain", "points": 15, "group": "identity", "condition": "Printed contact domain differs from the approved vendor domain after normalization.", "action": "Check the domain using a previously known contact."},
+    {"id": "vendor_conflict", "points": 20, "group": "identity", "condition": "A printed vendor identifier conflicts with a reviewer-confirmed profile.", "action": "Resolve the identifier conflict before linking the vendor."},
+    {"id": "link_mismatch", "points": 20, "group": "link", "condition": "A payment link displays one host and targets another. Neither URL is visited.", "action": "Use a known vendor portal and avoid the embedded link."},
+    {"id": "missing_field", "points": 10, "group": "completeness", "condition": "A readable invoice omits a required field such as the invoice number or issue date.", "action": "Request a complete invoice."},
+    {"id": "date_order", "points": 10, "group": "dates", "condition": "Unambiguous dates show payment due before issue.", "action": "Confirm the date format and agreed payment terms."}
+  ]
+}

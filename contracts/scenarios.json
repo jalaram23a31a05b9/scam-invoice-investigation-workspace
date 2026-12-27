@@ -1,0 +1,10 @@
+[
+  {"name": "First invoice without history", "readable": true, "rules": [], "score": 0, "label": "Low"},
+  {"name": "Uncertain scan suppresses scoring", "readable": false, "rules": ["repeat_number"], "score": null, "label": null},
+  {"name": "Repeated mentions count once", "readable": true, "rules": ["repeat_number", "repeat_number"], "score": 30, "label": "Medium"},
+  {"name": "Two identity flags share one group", "readable": true, "rules": ["vendor_conflict", "contact_domain"], "score": 20, "label": "Low"},
+  {"name": "Competing payment indicators", "readable": true, "rules": ["urgent_override", "unusual_method", "repeat_number"], "score": 50, "label": "High"},
+  {"name": "New account plus repeat", "readable": true, "rules": ["account_change", "repeat_number"], "score": 65, "label": "High"},
+  {"name": "New account, repeat and approval bypass", "readable": true, "rules": ["account_change", "repeat_number", "urgent_override"], "score": 80, "label": "Critical"},
+  {"name": "Upper cap", "readable": true, "rules": ["account_change", "repeat_number", "total_mismatch", "link_mismatch"], "score": 100, "label": "Critical"}
+]
