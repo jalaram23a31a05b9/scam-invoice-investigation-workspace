@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select, func, or_
 from .auth import writer, current, owner
-from .models import Invoice, Revision, Vendor, Baseline, Analysis, Indicator, Job, File
+from .models import Invoice, Revision, Vendor, Baseline, Analysis, Indicator, Job
 from .extraction import norm, date_value, account, money
 
 router = APIRouter(prefix="/api/v1")

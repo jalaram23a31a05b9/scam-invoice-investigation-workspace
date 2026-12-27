@@ -1,5 +1,4 @@
 from decimal import Decimal
-import pytest
 from api import ai
 from api.risk import evaluate
 from api.worker import once

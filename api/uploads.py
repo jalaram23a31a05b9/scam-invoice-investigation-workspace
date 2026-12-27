@@ -10,7 +10,7 @@ from fastapi import (
     Query,
 )
 from sqlalchemy.exc import IntegrityError
-from .auth import current, writer, throttle
+from .auth import writer, throttle
 from .models import Invoice, File, Job
 from .extraction import validate, parse
 from .storage import store, fetch, remove

@@ -5,7 +5,7 @@ from uuid import uuid4
 from datetime import timedelta
 from types import SimpleNamespace
 from fastapi import HTTPException
-from sqlalchemy import select, or_
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from .models import (
     Invoice,

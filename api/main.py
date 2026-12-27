@@ -131,3 +131,9 @@ app.add_middleware(RequestLimit)
 from . import review
 
 app.include_router(review.router)
+from . import cases
+
+app.include_router(cases.router)
+from . import chat
+
+app.include_router(chat.router)

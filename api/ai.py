@@ -6,7 +6,6 @@ presented to users always come from the corresponding server-side records.
 
 import os, re, hashlib, math, json
 import httpx
-from sqlalchemy import select
 from .models import Chunk, Invoice
 from .extraction import redact
 

@@ -1,6 +1,6 @@
 """Untrusted bytes are parsed in a separate process without application secrets."""
 
-import io, sys, subprocess, tempfile, json, os, resource
+import io, sys, subprocess, tempfile, json, resource
 from pathlib import Path
 from PIL import Image, ImageOps
 from pypdf import PdfReader
