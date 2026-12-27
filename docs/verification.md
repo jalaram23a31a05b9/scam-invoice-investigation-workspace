@@ -8,10 +8,17 @@ Review date 27 December 2026. This record distinguishes local exercises from hos
 | Python tests | 23 tests passed, including 17 subtests. Covered browser-facing API behavior, database isolation, synthetic PDF/JPG/PNG, authentication, role restrictions, rule examples, mocked model failures and a real local model call. |
 | React | Four Vitest component tests passed. The Vite production build succeeded. |
 | Browser | Chromium passed registration through sign-out with eight synthetic invoices, a vendor reference, critical review, note, report download, chat and responsive layout. The same flow passed against the bundled frontend served by the Python hosting entry point with local encrypted files. |
-| Inference | Qwen2.5 0.5B Instruct, Q4_K_M, ran using llama-cpp-python 0.3.38 over loopback. Schema-constrained responses passed. The suggested Ollama 1.5B profile and Workers AI require separate verification. |
-| Configuration | Docker Compose accepted the database, migrator, API, worker, frontend and optional Ollama profile. No usable Docker daemon was available. Windows launch and image builds remain to be tested. |
+| Inference | Qwen2.5 0.5B Instruct, Q4_K_M, ran using llama-cpp-python 0.3.38 over loopback. Schema-constrained responses passed. The hosted service also returned sourced Workers AI responses. The local Ollama 1.5B profile was not tested. |
+| Configuration | Docker Compose accepted the database, migrator, API, worker, frontend and optional Ollama profile. The hosted Docker image built and ran on Render. Local Docker Compose runtime and Windows launch were not tested. |
 | Neon | Verified the Free project in Singapore, private uploads bucket and SQL revision 0001. Query returned 24 application tables, 17 with forced row policies, 3 roles and vector 0.8.7. The runtime role is restricted, has invoice read access and cannot delete audit entries. |
-| Remaining live checks | The hosted Python process must still authenticate using its restricted credential, prove object access and verify the live browser workflow. Local results alone do not demonstrate a working public website. |
+| Live application | [Web interface](https://scam-invoice-investigation-workspace.onrender.com/), [Swagger](https://scam-invoice-investigation-workspace.onrender.com/docs), [OpenAPI](https://scam-invoice-investigation-workspace.onrender.com/openapi.json), liveness and readiness returned HTTP 200. Render built revision `62ebb92` with the bundled frontend and worker. |
+| Authentication and isolation | Registered two synthetic accounts. Successful sign-in, dashboard and sign-out. A different account received 404 for the first account’s invoice, case and report. A logged-out session received 401. |
+| Storage | An authenticated write and read returned the original test bytes. Anonymous access returned 403. Deleting the test object returned 204. The original PDF report remained readable after redeployment. |
+| Live investigation | Two synthetic PDFs produced 0 Low and 80 Critical after setting a reference. The dashboard showed two analyzed invoices and one open high-priority case. A note, evidence attachment and downloadable report were verified. An interactive Chrome sign-in showed the new dashboard data, the payment change explanation and the source preview. |
+| Live AI | A comparison returned an available model result with four cited observations. A new upload returned an AI assessment and a valid PNG preview. The score is computed by the documented rule engine. |
+| Scanned images | The PNG and JPG test scans produced totals but missed header identifiers. Both were held for review. Correcting the values against the synthetic source and submitting a new revision completed analysis. |
+
+The public repository was created ahead of the web service because the host needed a Git source to build the image. The final links were added after live verification. These are point-in-time functional checks on synthetic inputs. They do not establish recognition accuracy, reliability after long periods of inactivity, production capacity or suitability for confidential data.
 
 ## Design changes during implementation
 

@@ -4,11 +4,15 @@
 
 | Resource | Availability |
 |---|---|
-| Live demo | Local application tested. Public web and API addresses are pending verification. |
+| Live demo | [Open InvoiceGuard](https://scam-invoice-investigation-workspace.onrender.com/) · [Reference PDF](https://scam-invoice-investigation-workspace.onrender.com/examples/sample-1.pdf) · [Changed payment PDF](https://scam-invoice-investigation-workspace.onrender.com/examples/sample-8.pdf) |
 | GitHub repository | [jalaram23a31a05b9/scam-invoice-investigation-workspace](https://github.com/jalaram23a31a05b9/scam-invoice-investigation-workspace) |
-| API documentation | [33 operations](docs/api.md) · [OpenAPI](docs/openapi.json) · [Local Swagger UI](http://localhost:8000/docs) |
+| API documentation | [Live Swagger UI](https://scam-invoice-investigation-workspace.onrender.com/docs) · [Live OpenAPI](https://scam-invoice-investigation-workspace.onrender.com/openapi.json) · [33 operations](docs/api.md) · [OpenAPI](docs/openapi.json) · [Local Swagger UI](http://localhost:8000/docs) |
 | Setup | [Installation guide](#installation-guide) · [Deployment](docs/operations.md) · [Tests](docs/verification.md) |
 | Design | [System architecture](docs/architecture.md) · [Schema](docs/schema.md) · [Security](docs/api-and-security.md) |
+
+**Try the public demo** · Create a test account with a fictional name, a unique email at `example.org` and a new test password of 12 or more characters. Use only synthetic files. Documents and notes persist on the demo server. Redacted questions and review observations may be sent to Cloudflare Workers AI. Do not include real personal, banking or business information. A sleeping free instance can take a minute to start.
+
+[Follow the two-invoice walkthrough](#project-demonstration) · [API readiness](https://scam-invoice-investigation-workspace.onrender.com/health/ready) · [Live test results](docs/verification.md)
 
 ![Dashboard with eight synthetic invoices and three investigations](docs/screens/overview.png)
 
@@ -38,7 +42,7 @@ Open [the workspace](http://localhost:8080), create a local account and sign in.
 
 For a fresh rules-only installation omit --ai and both Ollama commands. The configuration helper preserves existing settings. If enabling AI later, set LLM_URL to http://ollama:11434 in the private .env before restarting both Python services. Avoid publishing that file.
 
-The code also runs directly on Linux. See the [non-container setup and test commands](docs/operations.md). The included screenshots and tests used direct processes and a local llama.cpp model. Docker Compose configuration was validated. The build environment had no usable Docker daemon, so the container launch and Windows script remain unverified.
+The code also runs directly on Linux. See the [non-container setup and test commands](docs/operations.md). The included screenshots and tests used direct processes and a local llama.cpp model. Docker Compose configuration was validated. Render built and ran the single-host Dockerfile. The multi-service Compose launch and Windows script still need a runtime check.
 
 ## Project demonstration
 
@@ -88,6 +92,8 @@ Node.js builds and tests React. A separate Node backend would duplicate authoriz
 [Dark dashboard](docs/screens/dark.png) · [Mobile view](docs/screens/mobile.png) · [Sign-in screen](docs/screens/welcome.png)
 
 ## Deployment and security
+
+The [hosted demo](https://scam-invoice-investigation-workspace.onrender.com/) serves React, FastAPI and one background consumer from a single Render Free web service in Singapore. An external Neon Free project provides PostgreSQL, pgvector and a private object bucket. The optional LLM runs on Cloudflare Workers AI Free. The app falls back to cited records if inference is unavailable. Free compute hours and AI quotas are shared with other projects in the same account. This setup is intended for small synthetic demonstrations.
 
 Read the [operating guide](docs/operations.md), [free hosting constraints and AWS alternative](docs/hosting.md), and [verification record](docs/verification.md). The external database schema and private storage were provisioned independently of the local test data. No user documents or login credentials are distributed in this repository.
 
