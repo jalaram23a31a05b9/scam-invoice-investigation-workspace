@@ -128,3 +128,6 @@ class RequestLimit:
 
 
 app.add_middleware(RequestLimit)
+from . import review
+
+app.include_router(review.router)
