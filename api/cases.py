@@ -71,6 +71,8 @@ def create_case(body: NewCase, c=Depends(writer)):
 
 @router.get("/investigations")
 def cases(
+    high: bool = False,
+    pending: bool = False,
     q: str = Query("", max_length=100),
     status: str = "",
     offset: int = Query(0, ge=0),
@@ -99,6 +101,10 @@ def cases(
         .group_by(Case.id)
         .order_by(Case.updated.desc(), Case.id)
     )
+    if high or pending:
+        stmt = stmt.where(Case.status != "closed")
+    if high:
+        stmt = stmt.having(func.max(Analysis.score) >= 50)
     if status:
         stmt = stmt.where(Case.status == status)
     return page(c.db, stmt, offset, limit)

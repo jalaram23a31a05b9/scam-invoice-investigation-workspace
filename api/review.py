@@ -79,6 +79,7 @@ def compact():
 
 @router.get("/invoices")
 def invoices(
+    flagged: bool = False,
     q: str = Query("", max_length=100),
     band: Literal["Low", "Medium", "High", "Critical", "Unscored"] | None = None,
     offset: int = Query(0, ge=0),
@@ -87,6 +88,8 @@ def invoices(
     c=Depends(current),
 ):
     stmt = compact().where(Invoice.workspace_id == c.wid)
+    if flagged:
+        stmt = stmt.where(Analysis.score >= 25)
     if vendor_id:
         stmt = stmt.where(Invoice.vendor_id == vendor_id)
     if q:
