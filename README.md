@@ -5,7 +5,7 @@
 | Resource | Availability |
 |---|---|
 | Live demo | Local application tested. Public web and API addresses are pending verification. |
-| GitHub repository | Intended owner and name are `jalaram23a31a05b9/scam-invoice-investigation-workspace`. |
+| GitHub repository | [jalaram23a31a05b9/scam-invoice-investigation-workspace](https://github.com/jalaram23a31a05b9/scam-invoice-investigation-workspace) |
 | API documentation | [33 operations](docs/api.md) · [OpenAPI](docs/openapi.json) · [Local Swagger UI](http://localhost:8000/docs) |
 | Setup | [Installation guide](#installation-guide) · [Deployment](docs/operations.md) · [Tests](docs/verification.md) |
 | Design | [System architecture](docs/architecture.md) · [Schema](docs/schema.md) · [Security](docs/api-and-security.md) |
@@ -42,7 +42,7 @@ The code also runs directly on Linux. See the [non-container setup and test comm
 
 ## Project demonstration
 
-Generate synthetic PDFs with `python tools/synthetic.py` in an environment with ReportLab installed or use the samples created by the Windows launcher. All names and bank numbers in these documents are fictitious.
+In the hosted demo, use the two example PDF links in **Upload invoice**. For local use, generate synthetic PDFs with `python tools/synthetic.py` in an environment with ReportLab installed or use the samples created by the Windows launcher. All names and bank numbers in these documents are fictitious.
 
 1. Upload sample-1.pdf. Inspect the original page and choose **Set vendor reference** on this synthetic record. A reviewer would need to independently confirm these details in a real review.
 2. Upload sample-8.pdf. It repeats CP-4826, changes the payment account and asks to skip approval. Expect 30 + 35 + 15 = **80, Critical**. This is an uncalibrated priority score. It is not a probability of fraud.

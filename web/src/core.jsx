@@ -15,6 +15,7 @@ import {
   ChevronRight,
   FileText,
 } from "lucide-react";
+export const isDemo = import.meta.env.VITE_DEMO === "true";
 export const Session = createContext();
 export const useApp = () => useContext(Session);
 export const base = (import.meta.env.VITE_API_URL || "") + "/api/v1";
@@ -321,10 +322,35 @@ export function Upload({ close, cid }) {
             onChange={(e) => choose(e.target.files[0])}
           />
         </label>
-        <p>
-          Only upload documents you have permission to review. Use synthetic
-          data in a demo.
-        </p>
+        {isDemo ? (
+          <div className="demo-note">
+            <strong>Demo workspace · Use fictional documents only.</strong>
+            <p>
+              Never upload real invoices, personal details or payment
+              information.
+            </p>
+            {!cid && (
+              <div>
+                <a href="/examples/sample-1.pdf" download>
+                  Reference PDF
+                </a>
+                {" · "}
+                <a href="/examples/sample-8.pdf" download>
+                  Changed payment PDF
+                </a>
+                <p>
+                  Upload the reference first and set it as the vendor reference.
+                  Then upload the second PDF to compare.
+                </p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p>
+            Only upload documents you have permission to review. Use synthetic
+            data in a demo.
+          </p>
+        )}
         {err && (
           <p className="err" role="alert">
             {err}

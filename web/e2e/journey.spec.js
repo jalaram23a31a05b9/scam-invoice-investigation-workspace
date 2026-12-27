@@ -32,6 +32,16 @@ test("synthetic registration, upload, worker, review, cases, chat and PDF", asyn
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await button("Upload invoice").click();
   const file = (i) => resolve("../tmp/synthetic/sample-" + i + ".pdf");
+  if (process.env.CHECK_DEMO === "1") {
+    for (const label of ["Reference PDF", "Changed payment PDF"]) {
+      const href = await page
+        .getByRole("link", { name: label })
+        .getAttribute("href");
+      const example = await request.get(href);
+      expect(example.ok()).toBeTruthy();
+      expect((await example.body()).subarray(0, 5).toString()).toBe("%PDF-");
+    }
+  }
   await input("Select document").setInputFiles(file(1));
   await button("Upload & analyze").click();
   await expect(page.getByRole("heading", { name: "CP-4826" })).toBeVisible();

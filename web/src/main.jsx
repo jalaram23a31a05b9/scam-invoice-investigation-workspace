@@ -33,6 +33,7 @@ import "@fontsource-variable/manrope";
 import "./style.css";
 import {
   Brand,
+  isDemo,
   Session,
   useApp,
   credentials,
@@ -125,6 +126,15 @@ function Auth({ onLogin, expired }) {
               ? "Start a private workspace for your invoice reviews."
               : "Sign in to your investigation workspace."}
           </p>
+          {isDemo && (
+            <div className="demo-note">
+              <strong>Public demo</strong>
+              <div>
+                Use a fictional name, an example.org email and a unique test
+                password. Use sample documents only.
+              </div>
+            </div>
+          )}
           {register && (
             <label>
               Full name

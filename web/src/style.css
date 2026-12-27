@@ -1499,3 +1499,23 @@ dialog form {
     white-space: normal;
   }
 }
+
+.demo-note {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 14px 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+.demo-note strong {
+  color: var(--ink);
+}
+.demo-note a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.demo-note p {
+  margin: 5px 0;
+}
