@@ -1,4 +1,5 @@
 # Evidence, risk and assistant design
+> Phase 1 design record. See the [implementation notes](verification.md) and [actual API](api.md) for the delivered behavior.
 
 ## How a score earns its points
 

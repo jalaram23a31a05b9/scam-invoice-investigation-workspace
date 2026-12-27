@@ -1,4 +1,5 @@
 # Development environment and feasibility
+> Phase 1 design record. See the [implementation notes](verification.md) and [actual API](api.md) for the delivered behavior.
 
 Checked on 27 December 2026. These observations apply to the temporary Linux workspace used for design. Your computer can have different tools.
 

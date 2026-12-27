@@ -1,6 +1,6 @@
 # Free demonstration and deployment decisions
 
-Provider documentation reviewed on **27 December 2026**. These are candidates. No account was created, no card was entered and no service was deployed. Check the actual account, region, limits and model eligibility immediately before provisioning. Use a free provider subdomain. Stop if a card, automatic upgrade, existing paid account, prepaid credit or paid add-on would be required.
+Provider documentation reviewed on **27 December 2026**. This initial study describes candidate services. The [verification record](verification.md) lists later provisioning and remaining live checks. Check the actual account, region, limits and model eligibility immediately before provisioning. Use a free provider subdomain. Stop if a card, automatic upgrade, existing paid account, prepaid credit or paid add-on would be required.
 
 ## Proposed public demo
 

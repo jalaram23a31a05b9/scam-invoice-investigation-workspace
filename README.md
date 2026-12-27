@@ -1,66 +1,98 @@
 # Scam & Invoice Investigation Workspace
 
-**Phase 1 of 12 • Requirements and architecture**
+**InvoiceGuard** is a full-stack review tool for suspicious payment requests. Upload a PDF or image, inspect the extracted values, compare vendor history, and document the result in a case. Each indicator includes its source, points and suggested follow-up. The application never approves a payment or certifies a vendor.
 
-This project will help a reviewer inspect invoices, compare vendor details, investigate payment changes and export the evidence behind a decision. The most important output is a traceable explanation. An AI assessment cannot establish fraud or approve a payment.
-
-| Deliverable | Current status |
+| Resource | Availability |
 |---|---|
-| Live demo | Planned for Phase 10. No public URL yet. |
-| GitHub repository | Intended destination **jalaram23a31a05b9/scam-invoice-investigation-workspace**. Local history only. |
-| API documentation | [Proposed routes and security controls](docs/api-and-security.md). The server and Swagger UI are pending. |
-| What runs today | Contract tests and isolated PostgreSQL, pgvector, PDF and OCR feasibility checks. |
+| Live demo | Local application tested. Public web and API addresses are pending verification. |
+| GitHub repository | Intended owner and name are `jalaram23a31a05b9/scam-invoice-investigation-workspace`. |
+| API documentation | [33 operations](docs/api.md) · [OpenAPI](docs/openapi.json) · [Local Swagger UI](http://localhost:8000/docs) |
+| Setup | [Installation guide](#installation-guide) · [Deployment](docs/operations.md) · [Tests](docs/verification.md) |
+| Design | [System architecture](docs/architecture.md) · [Schema](docs/schema.md) · [Security](docs/api-and-security.md) |
 
-## Features and design
+![Dashboard with eight synthetic invoices and three investigations](docs/screens/overview.png)
 
-Read [acceptance criteria and permissions](docs/requirements.md) first. The [architecture and data model](docs/architecture.md) explain how a review moves from upload to report. The [worked example](docs/analysis.md) shows why a repeated number, account change and approval bypass add up to a Critical review priority.
+## Installation guide
 
-- **Technology stack** • React, HTML, CSS and JavaScript with Vite. Python FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL and pgvector. Poppler and Tesseract for extraction. A provider adapter for structured generation and retrieval. Node.js is for the frontend toolchain.
-- **Architecture** • The API owns authorization. A worker handles OCR and analysis. Private object storage holds originals. PostgreSQL keeps the case history and durable job records. Read the [deployment study](docs/hosting.md) before selecting a host.
-- **Design contracts** • [Risk policy](contracts/risk-policy.json), [worked scenarios](contracts/scenarios.json) and [structured AI response](contracts/assessment.schema.json). The tests check proposed behavior with preselected indicators. They do not detect scams.
+### Windows 11
 
-## Installation guide for the Phase 1 checks
-
-Use Python 3.12 in the repository root. The contract tests require no accounts, Docker, data files or credentials.
+Install Python 3.12 and Docker Desktop with Linux containers enabled. Start Docker Desktop. Extract the project into a writable directory and open PowerShell in the directory containing compose.yaml.
 
 ```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r tools/probe-requirements.txt
-.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\Start-Workspace.ps1 -WithAI
 ```
 
-On Linux or WSL, create a virtual environment with the same requirements.
+This creates private local settings on first run, starts Ollama, downloads the local Qwen model, builds the services and generates synthetic sample documents under tmp/synthetic. The first run downloads dependencies and model weights. Omit -WithAI on a fresh setup to run with deterministic scoring and evidence search alone. If script execution is restricted, use the individual commands below with **python** in place of **python3**.
+
+### Linux, WSL or manual startup
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r tools/probe-requirements.txt
-.venv/bin/python -m unittest discover -s tests -v
+python3 tools/configure.py --ai
+docker compose --profile ai up -d ollama
+docker compose --profile ai exec -T ollama ollama pull qwen2.5:1.5b
+docker compose up -d --build
+docker compose ps
 ```
 
-The optional document probe needs pdftotext, pdftoppm and Tesseract with English language data. The optional database probe needs a non-root Linux account, PostgreSQL server binaries, the server-side vector extension and a free loopback port. Adjust the binary directory to match your installation. No persistent database is required.
+Open [the workspace](http://localhost:8080), create a local account and sign in. Passwords require at least 12 characters. Access tokens stay in browser memory and expire after 15 minutes. Reloading the app requires a new login. The interactive API is at [localhost port 8000](http://localhost:8000/docs). Stop services with `docker compose --profile ai down`. Keep the .env file and volumes together. Losing DATA_KEY makes previous originals unreadable.
 
-```bash
-.venv/bin/python tools/probe.py documents
-.venv/bin/python tools/probe.py database --pg-bin /usr/lib/postgresql/17/bin
+For a fresh rules-only installation omit --ai and both Ollama commands. The configuration helper preserves existing settings. If enabling AI later, set LLM_URL to http://ollama:11434 in the private .env before restarting both Python services. Avoid publishing that file.
+
+The code also runs directly on Linux. See the [non-container setup and test commands](docs/operations.md). The included screenshots and tests used direct processes and a local llama.cpp model. Docker Compose configuration was validated. The build environment had no usable Docker daemon, so the container launch and Windows script remain unverified.
+
+## Project demonstration
+
+Generate synthetic PDFs with `python tools/synthetic.py` in an environment with ReportLab installed or use the samples created by the Windows launcher. All names and bank numbers in these documents are fictitious.
+
+1. Upload sample-1.pdf. Inspect the original page and choose **Set vendor reference** on this synthetic record. A reviewer would need to independently confirm these details in a real review.
+2. Upload sample-8.pdf. It repeats CP-4826, changes the payment account and asks to skip approval. Expect 30 + 35 + 15 = **80, Critical**. This is an uncalibrated priority score. It is not a probability of fraud.
+3. Follow **View earlier invoice** to compare sources. Open an investigation from the newer invoice. Record a note, attach a sample PDF and change the status to investigating.
+4. In **AI assistant**, select two invoices and ask “Compare these invoices.” Follow the cited source links. If the local model is unavailable, the UI identifies the evidence-only response.
+5. Export a PDF, close the case with a reason and check the dashboard. The pending case count should fall while both invoices remain in history.
+
+![Invoice detail with three attributed indicators and the source document](docs/screens/invoice.png)
+
+## Features and technology stack
+
+| Component | Implementation |
+|---|---|
+| Client | React, JavaScript, HTML, CSS, Lucide and locally bundled fonts. Light and dark modes, keyboard-accessible upload, mobile navigation, filtering, notifications and readable risk labels. |
+| API | FastAPI, Pydantic and SQLAlchemy. Separate identity, processing, risk, investigation, vendor, storage and assistant modules. Swagger and JSON request logs. |
+| Identity | Argon2id password hashing, short-lived JWT access, revocable sessions, workspace roles and database-backed request limits. |
+| Persistence | PostgreSQL, Alembic, pgvector, composite tenant foreign keys, forced row policies, versioned observations and immutable analysis records for the runtime role. |
+| Documents | Poppler, Tesseract English OCR, Pillow and pypdf. Restricted page and image sizes, encrypted local or S3-compatible object storage, masked account comparisons and ReportLab PDF reports. |
+| AI | Local Ollama or llama.cpp, optional Cloudflare Workers AI. Document and note retrieval uses 384-dimensional hashed word features with pgvector cosine search. The model selects and orders validated observations with source IDs. |
+| Tests | pytest, Vitest, Testing Library and Playwright. Synthetic fixtures cover unauthorized access, upload retries, OCR, scoring, chat, case transitions and downloads. |
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI["React client"] -->|"HTTPS and JWT"| API["FastAPI and workspace authorization"]
+  API -->|"Records and queued work"| DB[("PostgreSQL and pgvector")]
+  API -->|"Encrypted originals"| FILES["Local directory or private bucket"]
+  DB -->|"Claim a job"| WORK["Python worker"]
+  FILES --> WORK
+  WORK --> OCR["PDF text or OCR"]
+  OCR --> RISK["Versioned indicators"]
+  RISK --> DB
+  API --> RAG["Scoped retrieval"]
+  RAG --> DB
+  RAG --> MODEL["Optional model"]
+  MODEL --> CHECK["Validate source IDs"]
+  CHECK --> DB
 ```
 
-The probes create synthetic files and a disposable cluster. See [recorded findings and limitations](docs/environment.md). The application itself is not yet runnable.
+Node.js builds and tests React. A separate Node backend would duplicate authorization. PostgreSQL coordinates worker claims and evidence search without another paid queue or vector service. A worker crash leaves an expiring lease that another consumer can reclaim. The small hosted profile bundles the compiled client with one Python service. Separate worker processes are preferable when sustained load warrants them. No production capacity or accuracy claim is made.
 
-## Implementation sequence
+[Dark dashboard](docs/screens/dark.png) · [Mobile view](docs/screens/mobile.png) · [Sign-in screen](docs/screens/welcome.png)
 
-| Phase | Exit evidence |
-|---:|---|
-| 1 • Requirements and architecture | Reviewed scope, security model, deployment constraints, example contracts and feasibility results |
-| 2 • Backend foundation | FastAPI health routes, PostgreSQL tables, SQLAlchemy relationships, Alembic upgrade and rollback, isolation tests |
-| 3 • Authentication | Registration, JWT, logout, roles and rate-limit tests |
-| 4 • Processing | Verified PDF and image pipeline, provenance, worker recovery and correction tests |
-| 5 • AI and risk | Deterministic rules, retrieval, real model smoke test and mocked failure cases |
-| 6 • Investigations | Vendor history, cases, notes, evidence, PDF reports, notifications and dashboard queries |
-| 7 • React client | Accessible, responsive dashboard, preview, review, filters and cited chat |
-| 8 • Integration | API, database, component, security and end-to-end tests |
-| 9 • Packaging | Reproducible Docker builds, secret checks, restore and memory measurements |
-| 10 • Free deployment | Verified frontend, API, database, storage, AI and synthetic review flow |
-| 11 • GitHub | Confirmed owner, reviewed history, license, working links, setup, screenshots and demonstration |
-| 12 • Verification | Fresh install and live retest with recorded results |
+## Deployment and security
 
-The next step is Phase 2. Start with a disposable database, create the restricted roles and workspace constraints, and prove both migration directions before adding user-facing authentication.
+Read the [operating guide](docs/operations.md), [free hosting constraints and AWS alternative](docs/hosting.md), and [verification record](docs/verification.md). The external database schema and private storage were provisioned independently of the local test data. No user documents or login credentials are distributed in this repository.
+
+Use synthetic documents only until verified email enrollment, deletion policies, stronger file sandboxing, provider cost controls, load testing and an independent security review are complete. All model suggestions require human review. Third-party model weights remain subject to their own licenses and are not bundled.
+
+## License
+
+[MIT](LICENSE) for the project code. See individual dependencies and model providers for their terms.

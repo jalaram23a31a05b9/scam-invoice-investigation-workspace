@@ -1,4 +1,5 @@
 # System architecture
+> Phase 1 design record. See the [implementation notes](verification.md) and [actual API](api.md) for the delivered behavior.
 
 **Decision** • One modular FastAPI codebase serves a React client and a durable Python worker. This keeps permissions and evidence handling in one place. PostgreSQL stores all durable workflow state. An independent worker can be scaled later using the same code and job records.
 

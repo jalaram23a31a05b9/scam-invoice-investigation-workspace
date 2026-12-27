@@ -1,4 +1,5 @@
 # Requirements and acceptance plan
+> Phase 1 design record. See the [implementation notes](verification.md) and [actual API](api.md) for the delivered behavior.
 
 The user needs to decide **what deserves investigation and why**. A reviewer should be able to trace every warning to a page, compare it with authorized history, and record what happened next. The system cannot establish account ownership, authenticate an email sender from a printed address, authorize payment or determine criminal intent.
 

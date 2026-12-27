@@ -1,4 +1,5 @@
 # API and security plan
+> Phase 1 design record. See the [implementation notes](verification.md) and [actual API](api.md) for the delivered behavior.
 
 This is the proposed contract. The server, migrations and interactive OpenAPI documentation are scheduled for implementation. Paths below are relative to /api/v1. Set W to /workspaces/{workspace_id}. Validate membership independently of the supplied path.
 
