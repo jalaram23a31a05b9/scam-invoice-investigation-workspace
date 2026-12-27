@@ -93,3 +93,8 @@ def ready():
     except Exception:
         pass
     raise HTTPException(503, "Database or migration unavailable")
+
+
+from . import auth
+
+app.include_router(auth.router)
